@@ -150,15 +150,25 @@ const reminderRingPercent=(item,now=Date.now())=>{
 };
 const reminderRing=(item,color,icon,badge="")=>ring(false,reminderRingPercent(item),color,badge,icon,true)
  .replace('<div class="rg',`<div ${item.completedAt?"":`data-ring-due="${Number(item.dueAt)||0}" data-ring-start="${Number(item.scheduledAt)||""}"`} class="rg`);
-setInterval(()=>{
+let ringTimer;
+function refreshRingProgress(){
+ clearTimeout(ringTimer);
+ if(document.hidden||$("#col").classList.contains("peek"))return;
  const now=Date.now();
+ let next=Infinity;
  for(const ring of document.querySelectorAll("[data-ring-due]")){
+  const due=Number(ring.dataset.ringDue);
+  if(due>now)next=Math.min(next,Math.max(2000,Math.min(60000,(due-(Number(ring.dataset.ringStart)||due-86400000))/100,due-now)));
   const percent=reminderRingPercent({dueAt:Number(ring.dataset.ringDue),scheduledAt:ring.dataset.ringStart?Number(ring.dataset.ringStart):undefined},now);
   const fill=ring.querySelector(".v");
-  fill.setAttribute("stroke-dasharray",percent+" 100");
-  fill.setAttribute("visibility",percent?"visible":"hidden");
+  const dash=Math.floor(percent)+" 100";
+  if(fill.getAttribute("stroke-dasharray")===dash)continue;
+  fill.setAttribute("stroke-dasharray",dash);
+  fill.setAttribute("visibility",percent>=1?"visible":"hidden");
  }
-},2000);
+ if(Number.isFinite(next))ringTimer=setTimeout(refreshRingProgress,next);
+}
+document.addEventListener("visibilitychange",refreshRingProgress);
 const noteRing=(note,color=note.color,progress=checklistProgress(visibleTasks(note)))=>{
  const reminder=note.reminderId&&reminderState?.items.find(item=>item.id===note.reminderId);
  if(reminder)return reminderRing(reminder,color,noteIcon(note),deadlineBadge(note));
@@ -256,6 +266,7 @@ function dock(){let h="";const expandedFolder=ui.v==="folder"?fold(ui.fid):activ
  const peek=$("#peek");
  const peekMarkup=colors.map(color=>`<i style="color:${color}"></i>`).join("");
  if(peek._html!==peekMarkup){peek.innerHTML=peekMarkup;peek._html=peekMarkup}
+ refreshRingProgress();
 }
 const noteRowContents=note=>{
  const progress=checklistProgress(visibleTasks(note));
@@ -471,6 +482,7 @@ function panel(){const p=$("#panel");const hide=!ui.v||ui.v=="capture";setSurfac
   const priorPreview=p.querySelector(".folder-preview");
   const priorPreviewScroll=priorPreview?.querySelector(".preview-checklist")?.scrollTop??0;
   p.innerHTML=h;
+  refreshRingProgress();
   const preview=p.querySelector(".folder-preview");
   if(priorPreview?.dataset.id===preview?.dataset.id){
    const items=preview?.querySelector(".preview-checklist");
@@ -642,9 +654,10 @@ function setPeek(on){
  const col=$("#col");
  if(col.classList.contains("peek")===on)return;
  clearTimeout(col._reveal);
- if(on){col.classList.remove("reveal");col.classList.add("peek");reportPeekZone();return}
+ if(on){clearTimeout(ringTimer);col.classList.remove("reveal");col.classList.add("peek");reportPeekZone();return}
  col.querySelectorAll("#items > *,#dock .add,#col > .rnd").forEach((el,i)=>el.style.setProperty("--i",Math.min(i,12)));
  col.classList.remove("peek");
+ refreshRingProgress();
  reportPeekZone();armPeek();
  col.classList.add("reveal");
  col._reveal=setTimeout(()=>col.classList.remove("reveal"),1000);
@@ -899,9 +912,9 @@ function setOrigin(surface,anchor){
   const top=Math.round(fixedTop?minTop:Math.max(minTop,Math.min(preferredTop,bottomLimit)));
   surface.style.top=`${top}px`;
   if(v==="folder"){
-   const bottom=Math.min(innerHeight-16,$('#col > [data-a="settings"]').getBoundingClientRect().bottom);
+   const bottom=Math.min(innerHeight-16,$('#dock > [data-a="menu"]').getBoundingClientRect().bottom);
    const split=surface.querySelector(".folder-split");
-   const inset=(split?.offsetTop??0)+parseFloat(getComputedStyle(surface).paddingBottom);
+   const inset=(split?.offsetTop??0)+parseFloat(getComputedStyle(surface).paddingBottom)+2;
    surface.style.setProperty("--folder-space",`${Math.max(0,bottom-top-inset)}px`);
   }
   surface.style.maxHeight=`${Math.max(120,innerHeight-top-16)}px`;
@@ -1205,7 +1218,8 @@ async function copyChecklist(note,button){
 function editChecklistEntry(note,index,button){
  const item=note?.items[index];
  if(!item)return;
- const input=document.createElement("input");
+ const input=document.createElement("textarea");
+ input.rows=1;
  input.className="checklist-entry-input";
  input.setAttribute("aria-label","Checklist item text");
  input.value=item.t;
@@ -1225,6 +1239,7 @@ function editChecklistEntry(note,index,button){
  input.addEventListener("blur",()=>finish(true),{once:true});
  input.addEventListener("keydown",event=>{
   if(event.isComposing||!["Enter","Escape"].includes(event.key))return;
+  if(event.key==="Enter"&&event.shiftKey){event.stopPropagation();return}
   event.preventDefault();
   event.stopPropagation();
   if(event.key==="Escape")input.value=item.t;

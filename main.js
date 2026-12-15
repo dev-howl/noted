@@ -96,16 +96,6 @@ function bringToFront() {
   }
 }
 
-// Keep the dock on top while other apps take focus.
-let topWatch = null;
-function keepOnTop() {
-  clearInterval(topWatch);
-  topWatch = setInterval(() => {
-    if (!alwaysOnTop || !win || win.isDestroyed() || !win.isVisible()) return;
-    if (!win.isAlwaysOnTop()) applyAlwaysOnTop();
-    else if (!win.isFocused()) raiseOverlay();
-  }, 1500);
-}
 
 function showDock() {
   if (!win || win.isDestroyed()) return;
@@ -139,7 +129,6 @@ function createWindow() {
     if (!alwaysOnTop) return;
     setTimeout(() => { if (alwaysOnTop && win && !win.isDestroyed() && !win.isFocused()) applyAlwaysOnTop(); }, 60);
   });
-  keepOnTop();
   win.setIgnoreMouseEvents(true, { forward: true });
   win.loadFile(path.join(__dirname, 'index.html'));
   win.once('ready-to-show', () => win.show());
@@ -321,7 +310,7 @@ function watchPointer(zones, restoreInput = false) {
     if (distance) {
       // Favor fast wake-up near the strip and fewer idle wake-ups elsewhere.
       const near = distance <= 160;
-      const delay = restoreInput ? (near ? 45 : 250) : (process.platform === 'darwin' && !near ? 320 : 120);
+      const delay = near ? (restoreInput ? 45 : 120) : 320;
       peekPoll = setTimeout(poll, delay);
       return;
     }

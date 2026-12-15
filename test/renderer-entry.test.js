@@ -30,6 +30,7 @@ test('empty and populated folders render panel contents with a drag control', ()
   const data = { notes: [], set: {} };
   const context = vm.createContext({
     $: () => panel,
+    refreshRingProgress: () => {},
     ui: { v: 'folder', fid: folder.id },
     D: data,
     fold: () => folder,
