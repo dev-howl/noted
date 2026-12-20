@@ -379,7 +379,7 @@ function panel(){const p=$("#panel");const hide=!ui.v||ui.v=="capture";setSurfac
    const linked=selected?.reminderId&&hasReminder(selected)&&reminderState?.items.find(r=>r.id===selected.reminderId);
    const done=checklistProgress(checklist).done;
    const previewWriting=selected&&hasWriting(selected)?noteBodyEditor(selected,`class="note-preview-body note-preview-input" aria-label="Edit note text" data-note-id="${selected.id}"`):"";
-   const previewTasks=checklist.length?`<div class="preview-checklist" role="group" aria-label="Checklist items">${checklist.map((item,i)=>`<div class="preview-task-row"><button class="preview-task ${item.d?"is-done":""}" type="button" role="checkbox" aria-checked="${item.d}" data-a="preview-tick" data-id="${selected.id}" data-i="${i}"><span class="preview-checkmark" aria-hidden="true">${item.d?ic("check"):""}</span><span class="preview-task-title">${esc(item.t)}</span></button><button class="preview-task-remove" type="button" data-a="preview-delitem" data-id="${selected.id}" data-i="${i}" aria-label="Delete checklist item">×</button></div>`).join("")}</div>`:selected&&hasChecklist(selected)?"<div class=\"preview-checklist\">No checklist items yet</div>":"";
+   const previewTasks=checklist.length?`<div class="preview-checklist" role="group" aria-label="Checklist items">${checklist.map((item,i)=>`<div class="preview-task-row"><button class="preview-task ${item.d?"is-done":""}" type="button" role="checkbox" aria-checked="${item.d}" data-a="preview-tick" data-id="${selected.id}" data-i="${i}" aria-label="${item.d?"Uncheck":"Check"} ${esc(item.t)}"><span class="preview-checkmark" aria-hidden="true">${item.d?ic("check"):""}</span></button><button class="preview-task-title ${item.d?"is-done":""}" type="button" data-a="preview-edititem" data-id="${selected.id}" data-i="${i}" aria-label="Edit checklist item ${esc(item.t)}">${esc(item.t)}</button><button class="preview-task-remove" type="button" data-a="preview-delitem" data-id="${selected.id}" data-i="${i}" aria-label="Delete checklist item">×</button></div>`).join("")}</div>`:selected&&hasChecklist(selected)?"<div class=\"preview-checklist\">No checklist items yet</div>":"";
    const previewChecklist=selected&&hasChecklist(selected)?`<section class="preview-checklist-section">${previewTasks}<input class="preview-task-add" data-preview-add="${esc(selected.id)}" aria-label="Add checklist item" placeholder="Add checklist item… (Enter)"></section>`:"";
    const previewReminder=linked?`<p class="preview-reminder">${ic("pack-bell")} ${linked.completedAt?"Completed":esc(reminderDate.format(linked.dueAt))}<button class="preview-task-remove" type="button" data-a="preview-delreminder" data-id="${linked.id}" aria-label="Delete reminder">×</button></p>`:"";
    h=`<h3 class="folder-heading">${folderToolsButton(folder)}${folderNameControl(folder)}${itemColorDot(folder.color)}<small>${notes.length} ${notes.length===1?"note":"notes"}</small><span class="folder-actions">${dragButton}<button class="pill" data-a="folder-capture" data-id="${folder.id}">${ic("plus")}Add item</button></span></h3>
@@ -1085,6 +1085,10 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t
   const note=a==="preview-tick"?noteById(d.id):n;
   const item=note?.items[d.i];
   if(item){item.d=!item.d;touch(note);save();render()}
+ }
+ else if(a==="preview-edititem"){
+  const itemNote=noteById(d.id);
+  if(itemNote?.items)editChecklistEntry(itemNote,Number(d.i),t);
  }
  else if(a=="delitem"){n.items.splice(d.i,1);save();render();panel()}
  else if(a==="preview-delitem"){

@@ -289,7 +289,7 @@ kbd { color: var(--text); font: inherit; font-weight: 700; }
 .remove { padding: 0 5px; border-radius: 6px; color: var(--muted); }
 .ck + #add { margin-top: 6px; }
 .preview-task-row { display: flex; align-items: center; gap: 4px; }
-.preview-task-row .preview-task { flex: 1; min-width: 0; }
+.preview-task-row .preview-task { flex: 0 0 28px; width: 28px; min-width: 28px; }
 .preview-task-remove { flex: none; border: 0; background: transparent; color: var(--muted); padding: 2px 4px; cursor: pointer; opacity: .7; }
 .preview-task-remove:hover { color: var(--text); opacity: 1; }
 .preview-reminder { display: flex; align-items: center; gap: 5px; }
@@ -1003,7 +1003,7 @@ body.platform-mac #col:not(.peek):not(.reveal) { will-change: auto; }
   display: grid;
   gap: 2px;
   width: 100%;
-  max-height: 168px;
+  max-height: var(--folder-space, 168px);
   overflow: auto;
 }
 .preview-task {
@@ -1021,8 +1021,22 @@ body.platform-mac #col:not(.peek):not(.reveal) { will-change: auto; }
 .preview-task:hover {
   background: rgb(255 255 255 / .13);
 }
-.preview-task-title { overflow-wrap: anywhere; }
-.preview-task.is-done .preview-task-title { color: var(--muted); text-decoration: line-through; }
+.preview-task-title {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 3px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  cursor: text;
+}
+.preview-task-title:hover { background: rgb(255 255 255 / .13); }
+.preview-task-title.is-done { color: var(--muted); text-decoration: line-through; }
 .preview-checkmark {
   display: grid;
   flex: none;
